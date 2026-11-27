@@ -76,6 +76,15 @@ body.ingame #app{display:flex}
 #status.ready{background:#052a18;border-color:var(--grn);color:var(--grn);box-shadow:0 0 14px var(--grn);animation:pulse2 .9s infinite}
 #status.warn{background:#2a0a0a;border-color:var(--red);color:#ff7a7a}
 @keyframes pulse2{50%{opacity:.6}}
+#ocBox{padding:.2em .7em;background:#2a2000;border:1px solid #ffd21a;color:#ffd21a;font-weight:900;font-size:.82em;letter-spacing:.06em;border-radius:3px;white-space:nowrap;box-shadow:0 0 14px rgba(255,210,26,.6);animation:pulse2 .6s infinite}
+#ocBox .ocbar{height:4px;margin-top:3px;background:#000;border-radius:2px;overflow:hidden}
+#ocBox .ocbar i{display:block;height:100%;width:100%;background:#ffd21a}
+.statline{font-size:clamp(13px,3.2vw,17px);letter-spacing:.08em;margin:4px 0;color:#eaffff}
+.statline b{color:var(--cy)}
+.statrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.statbox{min-width:120px;padding:8px 14px;border:1px solid var(--grn);background:#06241a;border-radius:4px;box-shadow:0 0 12px rgba(57,255,136,.35)}
+.statbox .v{font-size:clamp(24px,6vw,38px);font-weight:900;color:#fff;line-height:1.1}
+.statbox .k{font-size:10px;letter-spacing:.2em;color:#9fd}
 .ib{background:#0b1626;border:1px solid var(--cy);color:#fff;border-radius:4px;padding:.35em .55em;font-size:1.02em;cursor:pointer;min-width:2.2em;min-height:2.1em;touch-action:manipulation}
 .ib:hover{background:#12304a}
 .ib:active{transform:scale(.95)}
@@ -174,6 +183,7 @@ body.touch.playing #touch{display:block}
     <div class="grp">
       <div id="tokTxt">0 / 15<small>DATA TOKENS</small></div>
       <div id="status">Collect 15 Tokens</div>
+      <div id="ocBox" class="hidden"><span id="ocTxt">⚡ OVERCLOCK 5.0s</span><div class="ocbar"><i id="ocFill"></i></div></div>
     </div>
     <div class="grp">
       <button class="ib tg-touch" data-short="1" title="Toggle touch controls">🕹</button>
@@ -768,7 +778,7 @@ function findSpot(minD,rad){ for(let i=0;i<60;i++){ const x=rnd(70,W-70),y=rnd(7
 /* ================= CORE ================= */
 function startLevel(i){ curMap=i; const b=buildRects(i),m=MAPS[i];
  G={lvl:i,rects:b.R,st:b.st,en:[],pb:[],eb:[],beams:[],parts:[],texts:[],items:[],slashes:[],after:[],
-  tokens:0,target:15,score:0,time:0,shake:0,boss:null,bossDead:false,banner:null,wpT:6,spT:.5,near:null,dieT:0,kills:0};
+  tokens:0,target:15,score:0,time:0,quizTime:0,shake:0,boss:null,bossDead:false,banner:null,wpT:6,spT:.5,near:null,dieT:0,kills:0};
  P={x:m.sp[0],y:m.sp[1],vx:0,vy:0,r:12,hp:100,max:100,aim:0,wpn:'zapper',cd:0,oc:0,dash:0,dashT:0,dashCd:0,inv:1,hf:0,wt:0,dd:{x:1,y:0},adT:0};
  mouse.down=false;pend.dash=pend.hack=false;resetSticks();resetBtnFire(true);resetActionBtns();
  /* Auto-save: remember the level the player is now on. */
@@ -904,7 +914,9 @@ function updBoss(b,dt,d){ const g=G; b.t+=dt;
  if(d<b.r+P.r-8)contactHit(b,20);}
 function pickup(it){ const p=P,g=G;
  if(it.k==='token'){ g.tokens++;AU.sfx('token');addText(p.x,p.y-22,'+1 DATA','#0ff',13);g.score+=10;
-  if(g.tokens===g.target){ addText(p.x,p.y-40,canHack()?'HACK PC READY!':'TOKENS COLLECTED!','#39ff88',16); AU.sfx('hacked'); if(g.lvl===3&&!g.bossDead)addText(p.x,p.y-58,'DEFEAT EOI!','#ff6060',14); } }
+  if(g.tokens===g.target){ addText(p.x,p.y-40,canHack()?'HACK PC READY!':'TOKENS COLLECTED!','#39ff88',16); AU.sfx('hacked'); if(g.lvl===3&&!g.bossDead)addText(p.x,p.y-58,'DEFEAT EOI!','#ff6060',14);
+   if(canHack())g.banner={t:3.2,a:'TOKENS READY!',b:'GO TO THE COMPUTER / LAPTOP AND HACK'};
+   else g.banner={t:3.2,a:'TOKENS READY!',b:'DEFEAT EOI FIRST, THEN HACK THE CORE'}; } }
  else if(it.k==='heal'){ p.hp=Math.min(p.max,p.hp+20);AU.sfx('heal');addText(p.x,p.y-22,'+20 HP','#6f6',14); }
  else if(it.k==='oc'){ p.oc=5;AU.sfx('oc');addText(p.x,p.y-24,'OVERCLOCK!','#ffd21a',16); }
  else{ p.wpn=it.w;AU.sfx('pick');addText(p.x,p.y-24,WP[it.w].name,WP[it.w].col,12); g.wpT=6;updWpnIcon(); }}
@@ -1050,6 +1062,13 @@ function render(){ const c=ctx,g=G,t=g.time,ready=canHack(),bo=g.boss;
   else if(e.type==='bot')drawBot(c,e.x,e.y,e.t,fl,e.busy);
   else if(e.type==='virus')drawVirus(c,e.x,e.y,e.t,fl,e.pre);
   else drawBoss(c,e.x,e.y,e.t,fl,e.phase,e.look);
+  if(e.type!=='boss'){ const bw=36,bh=5,bx0=e.x-bw/2,by0=e.y-(e.type==='ghost'?30:e.type==='bot'?38:34),rt=clamp(e.hp/e.maxhp,0,1);
+   const hc=rt>.6?'#39ff88':rt>.3?'#ffd21a':'#ff4040';
+   c.fillStyle='rgba(0,0,0,.75)';c.fillRect(bx0-1,by0-1,bw+2,bh+2);
+   c.fillStyle='#2a0a0e';c.fillRect(bx0,by0,bw,bh);
+   c.fillStyle=hc;c.fillRect(bx0,by0,bw*rt,bh);
+   c.font='bold 9px "Trebuchet MS",Arial';c.textAlign='center';c.lineWidth=2.5;c.strokeStyle='#000';
+   const ht=Math.max(0,Math.ceil(e.hp))+'';c.strokeText(ht,e.x,by0-3);c.fillStyle='#fff';c.fillText(ht,e.x,by0-3); }
   if(e.slow>0){c.strokeStyle='rgba(200,100,255,.6)';c.lineWidth=2;c.beginPath();c.arc(e.x,e.y,e.r+4,0,TAU);c.stroke()}
   if(e.type==='bot'&&e.partner&&!e.partner.dead&&e.lead&&!e.busy){ c.strokeStyle='rgba(255,60,60,.12)';c.lineWidth=1;c.beginPath();c.moveTo(e.x,e.y);c.lineTo(e.partner.x,e.partner.y);c.stroke(); } }
  if(P&&state!=='dying'){ const blink=P.inv>0&&P.hf<=0&&Math.floor(g.time*20)%2&&P.dashT<=0;
@@ -1112,6 +1131,8 @@ const E={hpFill:$('hpFill'),hpTxt:$('hpTxt'),dashFill:$('dashFill'),tok:$('tokTx
 let hudCache='';
 function updateHUD(){ const g=G,p=P;if(!g||!p)return; const rdy=canHack();
  const key=[Math.ceil(p.hp),g.tokens,g.target,rdy,g.lvl,g.bossDead,!!g.boss,p.wpn,p.oc>0].join('|');
+ const ocOn=p.oc>0; $('ocBox').classList.toggle('hidden',!ocOn);
+ if(ocOn){ $('ocTxt').textContent='⚡ OVERCLOCK '+p.oc.toFixed(1)+'s'; $('ocFill').style.width=Math.min(100,p.oc/5*100)+'%'; }
  E.hpFill.style.width=(p.hp/p.max*100)+'%';
  E.dashFill.style.width=(p.dashCd>0?(1-p.dashCd/1.4)*100:100)+'%';
  E.bDash.classList.toggle('cd',p.dashCd>0);
@@ -1198,6 +1219,7 @@ function answerQ(btn){ if(Q.ans)return; Q.ans=true;
  $('qNext').style.visibility='visible'; $('qNext').textContent=Q.i===Q.qs.length-1?'Finish ▶':'Next ▶';}
 function nextQ(){ if(!Q||!Q.ans||Q.i>=Q.qs.length)return; AU.sfx('click');Q.i++;
  if(Q.i>=Q.qs.length)finishQ();else renderQ();}
+function fmtT(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function finishQ(){ const pass=Q.score>=Q.need,L=G.lvl,r=$('qRes');
  $('qMain').style.display='none';r.style.display='block';
  r.className='res '+(pass?'pass':'fail');
@@ -1205,14 +1227,15 @@ function finishQ(){ const pass=Q.score>=Q.need,L=G.lvl,r=$('qRes');
  if(pass){ AU.sfx('hacked');G.score+=1000*(L+1);
   prog.done[L]=true; prog.unlocked=Math.max(prog.unlocked,Math.min(4,L+2));
   prog.lastLevel=(L<3)?L+1:3; prog.started=true; saveProg(true); /* auto-save on unlock */
-  r.innerHTML='<h2>SYSTEM HACKED — LAYER SECURED!</h2>'+sc2+'<div class="small" style="margin-top:6px">💾 PROGRESS SAVED</div><div class="row" style="margin-top:14px"><button class="btn grn" id="qCont">'+(L===3?'Claim Victory ▶':'Continue ▶')+'</button></div>';
+  const tm=fmtT(G.time),tq=fmtT(G.quizTime);
+  r.innerHTML='<h2>SYSTEM HACKED — LAYER SECURED!</h2>'+sc2+'<div class="statrow"><div class="statbox"><div class="v">'+G.score+'</div><div class="k">SCORE</div></div><div class="statbox"><div class="v">'+tm+'</div><div class="k">COMBAT TIME (MIN:SEC)</div></div><div class="statbox"><div class="v">'+tq+'</div><div class="k">QUIZ TIME (MIN:SEC)</div></div><div class="statbox"><div class="v">'+G.kills+'</div><div class="k">KILLS</div></div></div><div class="statline">MAP '+(L+1)+' · <b>'+MAPS[L].name+'</b> COMPLETE</div><div class="small" style="margin-top:6px">💾 PROGRESS SAVED</div><div class="row" style="margin-top:14px"><button class="btn grn" id="qCont">'+(L===3?'Claim Victory ▶':'Continue ▶')+'</button></div>';
   $('qCont').onclick=()=>{AU.sfx('click');if(L===3)showVictory();else{selNode=L+1;setState('stagemap')}};
  }else{ AU.sfx('bad'); G.target=G.tokens+5;hudCache='';
   r.innerHTML='<h2>HACK FAILED — TERMINAL LOCKED</h2>'+sc2+'<div style="margin:10px 0 4px;color:#ffb030;font-weight:800;font-size:clamp(12px,3vw,15px);letter-spacing:.08em">COLLECT 5 ADDITIONAL DATA TOKENS ('+G.tokens+' / '+G.target+') TO UNLOCK TERMINAL</div><div class="row" style="margin-top:14px"><button class="btn red" id="qCombat">Return to Combat (+5 Tokens)</button></div>';
   $('qCombat').onclick=()=>{ AU.sfx('click');hudCache='';setState('playing');updateHUD();
    G.banner={t:2.2,a:'COLLECT 5 MORE TOKENS',b:'UNLOCK THE TERMINAL AGAIN'}; }; }}
 function showVictory(){ setState('victory'); $('vicScore').textContent=G.score;
- const s=Math.floor(G.time); $('vicTime').textContent='MISSION TIME (FINAL MAP): '+Math.floor(s/60)+'m '+(s%60)+'s · KILLS: '+G.kills+' · 💾 SAVED';
+ $('vicTime').textContent='COMBAT TIME: '+fmtT(G.time)+' · QUIZ TIME: '+fmtT(G.quizTime)+' · KILLS: '+G.kills+' · 💾 SAVED';
  showScreen('victory');AU.sfx('hacked');}
 
 /* ================= BACKGROUND ================= */
@@ -1421,6 +1444,7 @@ bindActionBtn($('bHack'),()=>hackBtnId,v=>hackBtnId=v,()=>pend.hack=true);
 let last=performance.now(),tt=0;
 function loop(now){ const dt=Math.min(.033,(now-last)/1000);last=now;tt+=dt;
  if(G&&(state==='playing'||state==='dying'))update(dt);
+ if(G&&state==='quiz'&&Q&&Q.i<Q.qs.length)G.quizTime+=dt;
  if(G&&['playing','dying','quiz','paused','gameover'].includes(state)){ render(); if(state==='playing'||state==='dying')updateHUD(); }
  else{ bgDraw(dt,tt);avatarDraw(tt); }
  requestAnimationFrame(loop);}
