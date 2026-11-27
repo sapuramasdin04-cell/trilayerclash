@@ -793,7 +793,7 @@ function spawnEnemy(type,x,y,extra){ const d=DEF[type];
   cd:rnd(1.5,3.2),rev:0,orbit:rnd(0,TAU),dirn:Math.random()<.5?1:-1,orb:rnd(190,230),dead:false,
   partner:null,lead:false,busy:false,pre:false,look:0,vx:0,vy:0},extra||{});
  G.en.push(e); burst(x,y,type==='virus'?'#b020ff':'#00e5ff',10,60,.5); return e;}
-function spawnWave(init){ const g=G,L=g.lvl,cap=[6,7,8,10][L];
+function spawnWave(init){ const g=G,L=g.lvl,cap=[6,7,8,8][L];
  const cnt=g.en.filter(e=>e.type!=='boss'&&!e.dead).length; if(cnt>=cap)return;
  const r=Math.random(); let type;
  if(L===0)type='ghost'; else if(L===1)type=r<.62?'bot':'ghost';
@@ -949,7 +949,7 @@ function update(dt){ const g=G,p=P; g.time+=dt;
   }
   g.near=nearestStation();
   if(I.hack){tryHack();if(state==='quiz')return}
-  g.spT-=dt; if(g.spT<=0){g.spT=[2.3,2.5,2.5,2.2][g.lvl];spawnWave()}
+  g.spT-=dt; if(g.spT<=0){g.spT=[2.3,2.5,2.5,2.9][g.lvl];spawnWave()}
   if(g.lvl===3&&!g.boss&&!g.bossDead&&g.time>4)spawnBoss();
   const wc=g.items.filter(i=>i.k==='weapon').length;
   if(wc<2){ g.wpT-=dt; if(g.wpT<=0){g.wpT=9;const o=Object.keys(WP).filter(w=>w!==p.wpn);dropWeapon(o[rint(0,o.length-1)])} }
@@ -1077,7 +1077,7 @@ function render(){ const c=ctx,g=G,t=g.time,ready=canHack(),bo=g.boss;
   c.globalAlpha=1; if(P.oc>0)glow(c,P.x,P.y,30,'#ffd21a',.4);
   if(P.dashCd>0){ c.strokeStyle='rgba(0,240,255,.6)';c.lineWidth=2;c.beginPath();
    c.arc(P.x,P.y,21,-Math.PI/2,-Math.PI/2+TAU*(1-P.dashCd/1.4));c.stroke(); }
-  if(P.wpn!=='saber'&&state==='playing'){ c.strokeStyle='rgba(0,240,255,.12)';c.lineWidth=1;c.beginPath();
+  if(P.wpn!=='saber'&&state==='playing'){ c.strokeStyle='rgba(255,154,46,.3)';c.lineWidth=1;c.beginPath();
    c.moveTo(P.x+Math.cos(P.aim)*30,P.y+Math.sin(P.aim)*30);c.lineTo(P.x+Math.cos(P.aim)*120,P.y+Math.sin(P.aim)*120);c.stroke(); } }
  for(const s of g.slashes){ const pr=s.t/s.dur,r=60+pr*40;
   c.save();c.translate(P.x,P.y);c.lineCap='round';c.globalCompositeOperation='lighter';
@@ -1123,7 +1123,7 @@ function render(){ const c=ctx,g=G,t=g.time,ready=canHack(),bo=g.boss;
   c.fillText(b.a,W/2,H/2-18);c.shadowBlur=0;
   c.font='bold 20px "Trebuchet MS",Arial';c.fillStyle='#8ff';c.fillText(b.b,W/2,H/2+14); c.globalAlpha=1; }
  if(inputMode==='mouse'&&mouse.has&&state==='playing'){ c.save();c.translate(mouse.x,mouse.y);
-  c.strokeStyle='#00f0ff';c.lineWidth=2;c.shadowColor='#0ff';c.shadowBlur=8;
+  c.strokeStyle='#ff9a2e';c.lineWidth=2;c.shadowColor='#ff7a1a';c.shadowBlur=8;
   c.beginPath();c.arc(0,0,9,0,TAU);c.moveTo(-15,0);c.lineTo(-5,0);c.moveTo(15,0);c.lineTo(5,0);c.moveTo(0,-15);c.lineTo(0,-5);c.moveTo(0,15);c.lineTo(0,5);c.stroke(); c.restore(); }}
 
 /* ================= HUD ================= */
