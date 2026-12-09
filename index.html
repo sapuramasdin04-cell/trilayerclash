@@ -166,6 +166,8 @@ body.touch.playing #touch{display:block}
   #bDash{bottom:calc(env(safe-area-inset-bottom,0px) + 132px)}
   #bFire{width:94px;height:94px}
 }
+.powered{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;font-size:clamp(10px,2.4vw,13px);letter-spacing:.3em;text-transform:uppercase;color:#8fd;text-shadow:0 0 8px rgba(0,240,255,.6);pointer-events:none;z-index:21}
+.powered b{color:#fff;letter-spacing:.35em;text-shadow:0 0 8px var(--cy),0 0 18px var(--cy)}
 </style>
 </head>
 <body>
@@ -227,6 +229,7 @@ body.touch.playing #touch{display:block}
       <button class="btn sm tg-fs">⛶ Fullscreen</button>
     </div>
   </div>
+  <div class="powered">Powered by <b>META</b></div>
 </div>
 
 <!-- PLAY CHOICE POP-UP : shown after PLAY only when a saved game exists -->
@@ -1262,7 +1265,7 @@ function resetSticks(){ for(const k of['L','R']){ const s=stick[k];
  s.id=null;s.x=s.y=0;s.el.classList.remove('on');
  s.el.firstElementChild.style.transform='translate(0,0)';
  if(s.base){s.el.style.left=s.base[0]+'px';s.el.style.top=s.base[1]+'px'} }}
-function showScreen(id){document.querySelectorAll('.screen:not(.modal)').forEach(s=>s.classList.toggle('show',s.id===id))}
+function showScreen(id){document.querySelectorAll('.screen:not(.modal)').forEach(s=>s.classList.toggle('show',s.id===id));const pw=document.querySelector('.powered');if(pw)pw.style.display=(id==='menu')?'':'none'}
 function setState(s){ state=s; AU.duck=s==='quiz'?.4:s==='paused'?.3:(s==='menu'||s==='stagemap')?.8:1;
  const ing=['playing','quiz','paused','dying','gameover'].includes(s);
  document.body.classList.toggle('ingame',ing);
